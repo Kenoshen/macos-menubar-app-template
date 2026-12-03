@@ -164,3 +164,9 @@ To generate a feed locally, run `SPARKLE_KEY_FILE=~/Keys/clipkeeper/sparkle-ed25
 **Notarization fails.** The script prints Apple's log. The usual cause is something inside the bundle that isn't signed with the hardened runtime. If you add frameworks or helper tools, sign them in `build-app.sh` before the app itself, the way it signs Sparkle.
 
 **An update downloads but won't install.** The DMG's bytes no longer match the signature in `appcast.xml`. Anything that changes the DMG after `make-appcast.sh` runs (re-signing, re-stapling) breaks it. Generate the feed last.
+
+## License
+
+[MIT No Attribution](LICENSE). Apps made from this template don't need to include the license or credit it. Replace `LICENSE` with your own app's license after running `setup.sh`.
+
+Sparkle, which the app downloads as a dependency, has its own MIT license. Its terms apply to the copy bundled inside your app.
