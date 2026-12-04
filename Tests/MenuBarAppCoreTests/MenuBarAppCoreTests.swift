@@ -26,3 +26,17 @@ final class GreetingTests: XCTestCase {
         XCTAssertEqual(Greeting.message(launchCount: 3), "You've said hello 3 times.")
     }
 }
+
+final class UpdateSupportTests: XCTestCase {
+    func testNeedsAnAppBundleAndARealKey() {
+        let key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        XCTAssertTrue(UpdateSupport.isAvailable(bundlePathExtension: "app", publicKey: key))
+        // `swift run`: the executable's folder, not a bundle.
+        XCTAssertFalse(UpdateSupport.isAvailable(bundlePathExtension: "", publicKey: key))
+        // Before scripts/signing/sparkle-keys.sh.
+        XCTAssertFalse(UpdateSupport.isAvailable(
+            bundlePathExtension: "app", publicKey: "REPLACE_WITH_scripts/signing/sparkle-keys.sh"))
+        XCTAssertFalse(UpdateSupport.isAvailable(bundlePathExtension: "app", publicKey: nil))
+        XCTAssertFalse(UpdateSupport.isAvailable(bundlePathExtension: "app", publicKey: "  "))
+    }
+}

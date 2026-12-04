@@ -14,7 +14,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let runFeature: () -> Void
     private let loginItem = NSMenuItem(title: "Launch at Login", action: nil, keyEquivalent: "")
 
-    init(shortcut: Shortcut?, updater: SPUStandardUpdaterController, runFeature: @escaping () -> Void) {
+    init(shortcut: Shortcut?, updater: SPUStandardUpdaterController?, runFeature: @escaping () -> Void) {
         self.runFeature = runFeature
         super.init()
 
@@ -43,12 +43,15 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         loginItem.state = LoginItem.isEnabled ? .on : .off
         menu.addItem(loginItem)
 
-        // Sparkle validates this item (disabled while a check is in progress).
-        let updates = NSMenuItem(
-            title: "Check for Updates…",
-            action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)),
-            keyEquivalent: "")
-        updates.target = updater
+        // Sparkle validates this item (disabled while a check is in progress). With
+        // no updater the item has no action, so the menu shows it disabled.
+        let updates = NSMenuItem(title: "Check for Updates…", action: nil, keyEquivalent: "")
+        if let updater {
+            updates.action = #selector(SPUStandardUpdaterController.checkForUpdates(_:))
+            updates.target = updater
+        } else {
+            updates.toolTip = "Updates work in app bundles built after scripts/signing/sparkle-keys.sh."
+        }
         menu.addItem(updates)
 
         menu.addItem(.separator())

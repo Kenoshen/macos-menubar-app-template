@@ -26,7 +26,7 @@ The app itself does one placeholder thing (says hello). Replace that with your f
    ```sh
    scripts/setup.sh ClipKeeper com.yourcompany.clipkeeper yourname/clipkeeper
    ```
-   This renames the Swift targets, fills in `app.env` and `Resources/Info.plist`, and redraws the icon and installer background with the new name.
+   This renames the Swift targets, fills in `app.env` and `Resources/Info.plist`, points the test workflow at your branch, and redraws the icon and installer background with the new name.
 3. Build and run it:
    ```sh
    swift run                 # quick run from the terminal (no Launch at Login)
@@ -46,7 +46,7 @@ The app itself does one placeholder thing (says hello). Replace that with your f
 | `Sources/<App>/StatusItemController.swift` | The menu bar icon (any SF Symbol name) and menu items |
 | `Sources/<App>/AppDelegate.swift` | Startup: the shortcut, the menu, the updater, the welcome |
 | `Sources/<App>Core/` | Logic with no AppKit, so `swift test` can cover it. `Greeting.swift` is the example to replace. |
-| `Sources/<App>/HotKey.swift`, `LoginItem.swift`, `Welcome.swift` | Reusable pieces you usually leave alone |
+| `Sources/<App>/HotKey.swift`, `LoginItem.swift`, `Welcome.swift`, `Updater.swift` | Reusable pieces you usually leave alone |
 | `Resources/Info.plist` | Bundle settings. `LSUIElement` hides the Dock icon. |
 | `app.env` | Name, bundle ID and repository. Every script and the release workflow read it. |
 | `scripts/art/` | Code that draws the icon and installer background |
@@ -63,6 +63,40 @@ The placeholder icon is your app's first letter on a blue tile. You have two way
 Then run `scripts/art/build-art.sh` and commit the regenerated `Resources/AppIcon.icns` and `Resources/dmg-background.tiff`. Keep the drawing inside the 824-point rounded square, which is the size macOS expects within the 1024 canvas.
 
 The installer background's text and arrow are in `scripts/art/make-dmg-background.swift`. If you move the arrow, change the icon positions in `scripts/build-app.sh` to match.
+
+### A regular Dock app instead
+
+For an app with a window and a Dock icon rather than a menu bar icon, keep the build, signing, update and release parts and swap out the menu bar parts. [ViComp](https://github.com/Kenoshen/vicomp) is a worked example.
+
+1. In `Resources/Info.plist`, delete the `LSUIElement` key.
+2. Delete `main.swift`, `AppDelegate.swift`, `StatusItemController.swift`, `MainFeature.swift`, `HotKey.swift` and `Welcome.swift` (its text says the app is in the menu bar). Keep `LoginItem.swift` only if the app should launch at login. macOS already keeps one copy of a bundled app running, so `SingleInstance` and its tests can go too.
+3. Add a SwiftUI entry point with a window and the update command:
+   ```swift
+   import Sparkle
+   import SwiftUI
+
+   final class Updates: ObservableObject {
+       let controller = Updater.start()
+   }
+
+   @main
+   struct MyApp: App {
+       @StateObject private var updates = Updates()
+
+       var body: some Scene {
+           Window(AppInfo.name, id: "main") {
+               ContentView()
+           }
+           .commands {
+               CommandGroup(after: .appInfo) {
+                   Button("Check for Updates…") { updates.controller?.checkForUpdates(nil) }
+                       .disabled(updates.controller == nil)
+               }
+           }
+       }
+   }
+   ```
+4. In `scripts/art/make-dmg-background.swift`, change the line that says the app lives in the menu bar, then run `scripts/art/build-art.sh`.
 
 ## Signing and notarization (once per Apple team)
 
@@ -101,6 +135,8 @@ scripts/signing/sparkle-keys.sh ~/Keys/clipkeeper
 ```
 
 This writes the public key into `Resources/Info.plist`, which you commit. It exports the private key to the folder and also keeps it in your login keychain. If you lose the private key, installed copies will refuse every future update, and each Mac will need a manual reinstall.
+
+Until the key is there, and always under `swift run`, the app doesn't start Sparkle and shows **Check for Updates…** disabled. System profiling is off (`SUEnableSystemProfiling`), so update checks send no information about the Mac.
 
 How the feed works: each release uploads an `appcast.xml` next to the DMG. `SUFeedURL` points at `releases/latest/download/appcast.xml`, which GitHub redirects to the newest release. You don't need GitHub Pages or a server.
 
@@ -169,4 +205,4 @@ To generate a feed locally, run `SPARKLE_KEY_FILE=~/Keys/clipkeeper/sparkle-ed25
 
 [MIT No Attribution](LICENSE). Apps made from this template don't need to include the license or credit it. Replace `LICENSE` with your own app's license after running `setup.sh`.
 
-Sparkle, which the app downloads as a dependency, has its own MIT license. Its terms apply to the copy bundled inside your app.
+Sparkle, which the app downloads as a dependency, has its own MIT license. Its terms apply to the copy bundled inside your app, so `build-app.sh` copies Sparkle's license into the app's `Contents/Resources`, along with your `LICENSE` (replace the template's first, or that's the one that ships).

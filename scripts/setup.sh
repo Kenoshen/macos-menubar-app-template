@@ -34,6 +34,10 @@ fi
 source app.env
 OLD_NAME="$APP_NAME"
 
+# macOS's sed by full path: `sed -i ''` below is its syntax, and GNU sed (often
+# first in PATH via Homebrew) reads it differently and fails.
+SED=/usr/bin/sed
+
 move() {
     if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
         git mv "$1" "$2"
@@ -49,7 +53,7 @@ if [[ "$NEW_NAME" != "$OLD_NAME" ]]; then
     move "Tests/${OLD_NAME}CoreTests/${OLD_NAME}CoreTests.swift" "Tests/${OLD_NAME}CoreTests/${NEW_NAME}CoreTests.swift"
     move "Tests/${OLD_NAME}CoreTests" "Tests/${NEW_NAME}CoreTests"
     grep -rl --include='*.swift' "$OLD_NAME" Package.swift Sources Tests | while read -r FILE; do
-        sed -i '' "s/$OLD_NAME/$NEW_NAME/g" "$FILE"
+        "$SED" -i '' "s/$OLD_NAME/$NEW_NAME/g" "$FILE"
     done
 fi
 
@@ -59,11 +63,15 @@ plutil -replace CFBundleExecutable -string "$NEW_NAME" "$PLIST"
 plutil -replace CFBundleIdentifier -string "$NEW_BUNDLE_ID" "$PLIST"
 plutil -replace SUFeedURL -string "https://github.com/$NEW_REPO/releases/latest/download/appcast.xml" "$PLIST"
 
-sed -i '' \
+"$SED" -i '' \
     -e "s|^APP_NAME=.*|APP_NAME=\"$NEW_NAME\"|" \
     -e "s|^BUNDLE_ID=.*|BUNDLE_ID=\"$NEW_BUNDLE_ID\"|" \
     -e "s|^GITHUB_REPO=.*|GITHUB_REPO=\"$NEW_REPO\"|" \
     app.env
+
+# Run the test workflow on pushes to this checkout's branch (main or master).
+BRANCH="$(git symbolic-ref --short HEAD 2> /dev/null || echo main)"
+"$SED" -i '' -E "s/branches: \[[^]]*\]/branches: [$BRANCH]/" .github/workflows/test.yml
 
 scripts/art/build-art.sh
 

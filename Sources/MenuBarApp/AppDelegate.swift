@@ -1,13 +1,11 @@
 import AppKit
-import Sparkle
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let feature = MainFeature()
     private var hotKey: HotKey?
     private var statusItem: StatusItemController?
-    // Checks the appcast named by SUFeedURL in Info.plist on a daily schedule.
-    private let updater = SPUStandardUpdaterController(
-        startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+    // nil when this build can't update (see Updater.start).
+    private let updater = Updater.start()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Global shortcut ⌃⌥⌘K (Carbon virtual key 40 is "K"; see Carbon's Events.h for others).

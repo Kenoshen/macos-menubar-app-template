@@ -28,5 +28,7 @@
 	<string>REPLACE_WITH_scripts/signing/sparkle-keys.sh</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
+	<key>SUEnableSystemProfiling</key>
+	<false/>
 </dict>
 </plist>
